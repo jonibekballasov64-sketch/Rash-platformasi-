@@ -98,15 +98,29 @@ async function resultsView(id) {
     let html = `<div class="section-title">📊 Natijalar (${rows.length})</div>`;
     if (!rows.length) html += `<div class="card flat">Hali hech kim ishlamagan.</div>`;
     else {
-      html += `<div class="table-wrap"><table class="rt"><thead><tr><th>№</th><th>Ism</th><th>To'g'ri</th><th>Ball</th><th>Daraja</th></tr></thead><tbody>`;
+      html += `<div class="table-wrap"><table class="rt"><thead><tr><th>№</th><th>Ism</th><th>To'g'ri</th><th>Ball</th><th>Daraja</th><th></th></tr></thead><tbody>`;
       rows.forEach((r, i) => {
         html += `<tr><td>${i + 1}</td><td>${esc(r.name)}<div class="t-meta">${esc(r.category)} · ${esc(r.status)}</div></td>
-          <td>${r.correct ?? "-"}</td><td>${r.final ?? (r.rasch != null ? r.rasch + "*" : "-")}</td><td>${esc(r.grade || "-")}</td></tr>`;
+          <td>${r.correct ?? "-"}</td><td>${r.final ?? (r.rasch != null ? r.rasch + "*" : "-")}</td><td>${esc(r.grade || "-")}</td>
+          <td>${r.can_reopen ? `<button class="mini" data-reopen="${r.id}">🔄</button>` : ""}</td></tr>`;
       });
       html += `</tbody></table></div><p class="hint">* — faqat 44-test (Rasch) bali; qo'shimcha ball kiritilmagan.</p>
-        <button class="act" id="a-pdf">📄 PDF faylni botga yuborish</button>`;
+        <button class="act" id="a-pdf">📄 PDF faylni botga yuborish</button>
+        <button class="act" id="a-reopen-exp">🔄 «Vaqt tugagan» deb yopilganlarning hammasini qayta ochish</button>
+        <p class="hint">🔄 tugmasi — yakunlangan urinishni o'quvchiga qayta ochadi (qolgan vaqt bilan) va unga botda xabar yuboradi.</p>`;
     }
     show(html, "📊 Natijalar", () => testView(id));
+    main.querySelectorAll("[data-reopen]").forEach((btn) => btn.onclick = async () => {
+      if (!confirm("Bu o'quvchining testini qayta ochamizmi? Unga xabar yuboriladi.")) return;
+      try { const r = await api(`/api/admin/attempts/${btn.dataset.reopen}/reopen`, { method: "POST" }); toast(`✅ Qayta ochildi (${r.minutes} daqiqa)`); resultsView(id); }
+      catch (e) { toast(e.message); }
+    });
+    const bx = document.getElementById("a-reopen-exp");
+    if (bx) bx.onclick = async () => {
+      if (!confirm("«Vaqt tugagan» deb yopilgan HAMMA urinishlar qayta ochiladi va o'quvchilarga xabar yuboriladi. Davom etamizmi?")) return;
+      try { const r = await api(`/api/admin/tests/${id}/reopen-expired`, { method: "POST" }); toast(`✅ ${r.count} ta urinish qayta ochildi`); resultsView(id); }
+      catch (e) { toast(e.message); }
+    };
     const b = document.getElementById("a-pdf");
     if (b) b.onclick = async () => {
       b.disabled = true; b.textContent = "Tayyorlanmoqda...";

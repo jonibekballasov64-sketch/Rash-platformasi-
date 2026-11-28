@@ -554,6 +554,17 @@ async def finish_attempt(attempt_id: int, payload: FinishIn = FinishIn()) -> dic
             if attempt.status == AttemptStatus.FINISHED:
                 return {"already_finished": True}
 
+            # Vaqt tugagan ko'rinsa ham, o'quvchi aloqasiz/yig'ilgan holatda
+            # bo'lgan bo'lishi mumkin (soat oynada yurib ketgan). Uzilgan vaqt
+            # qaytariladi; hali vaqt qolsa — yakunlamaymiz, o'quvchi davom etadi.
+            if (
+                attempt.status == AttemptStatus.IN_PROGRESS
+                and dt.datetime.utcnow() > _naive_utc(attempt.deadline_at)
+            ):
+                remaining = await apply_resume(session, attempt)
+                if remaining > 0:
+                    return {"resumed": True, "remaining_seconds": remaining}
+
             was_expired = dt.datetime.utcnow() > _naive_utc(attempt.deadline_at)
             attempt.status = AttemptStatus.EXPIRED if was_expired else AttemptStatus.FINISHED
             attempt.finished_at = dt.datetime.utcnow()
@@ -888,8 +899,8 @@ async def attempt_heartbeat(attempt_id: int, payload: HeartbeatIn) -> dict[str, 
             raise HTTPException(404, "Urinish topilmadi")
         if attempt.status != AttemptStatus.IN_PROGRESS:
             return {"ok": False, "status": attempt.status.value}
-        await touch_attempt(session, attempt, payload.index)
-        return {"ok": True}
+        remaining = await touch_attempt(session, attempt, payload.index)
+        return {"ok": True, "remaining_seconds": max(0, remaining)}
 
 
 @app.get("/api/attempt/{attempt_id}/check-pause")

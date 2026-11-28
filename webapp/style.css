@@ -324,3 +324,5 @@ table.rt td { padding: 9px 6px; border-top: 1px solid var(--line); vertical-alig
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 999px; z-index: 50; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
 textarea.short-answer-input { width: 100%; font-family: inherit; resize: vertical; }
 #back-btn { margin-right: 10px; }
+
+button.mini { border: 1px solid var(--gold); background: var(--gold-bg); border-radius: 8px; padding: 4px 8px; font-size: 15px; }

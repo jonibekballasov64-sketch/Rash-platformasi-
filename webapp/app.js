@@ -77,13 +77,13 @@ function setupDisconnectHandlers() {
   const beat = async () => {
     if (document.hidden || state.manualPaused) return;
     try {
-      await api(`/api/attempt/${attemptId}/heartbeat`, {
+      const r = await api(`/api/attempt/${attemptId}/heartbeat`, {
         method: "POST",
         body: JSON.stringify({ index: state.currentIndex }),
       });
-      // Aloqa uzilib qaytgan bo'lsa (signal 25 soniyadan ko'p kelmagan) —
-      // uzilgan vaqt serverda qaytariladi va soat qayta o'rnatiladi.
-      if (Date.now() - state.lastBeatOk > 25000) await syncDeadline();
+      // Soat HAR DOIM serverdan o'rnatiladi: uzilgan vaqt serverning o'zida
+      // qaytariladi, shuning uchun oynada soat "yurib ketishi" mumkin emas.
+      if (r.remaining_seconds != null) state.deadline = new Date(Date.now() + r.remaining_seconds * 1000);
       state.lastBeatOk = Date.now();
     } catch (e) {}
   };
@@ -533,6 +533,11 @@ async function finishTest(auto) {
       method: "POST",
       body: JSON.stringify(body),
     });
+    if (result && result.resumed) {
+      // Server: o'quvchi uzilgan edi, vaqt qaytarildi — testni davom ettiramiz
+      location.reload();
+      return;
+    }
     els.area.innerHTML = `
       <div class="question-text">✅ Test yakunlandi${auto ? " (vaqt tugadi)" : ""}.</div>
       <p>44 tadan: <strong>${result.raw_correct_count ?? "-"}/44</strong></p>

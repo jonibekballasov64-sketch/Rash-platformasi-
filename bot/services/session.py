@@ -51,13 +51,16 @@ async def pause_attempt(session: AsyncSession, attempt_id: int, reason: str = "n
     return ResumeResult(success=True, attempt=attempt, message="Sessiya pauza qilindi")
 
 
-async def touch_attempt(session: AsyncSession, attempt: Attempt, index: int | None) -> None:
-    """WebApp "tirik" ekanini bildiradi (har ~10 soniyada)."""
-    attempt.last_seen_at = dt.datetime.utcnow()
-    attempt.paused_at = None
+async def touch_attempt(session: AsyncSession, attempt: Attempt, index: int | None) -> int:
+    """WebApp "tirik" ekanini bildiradi (har ~10 soniyada). Agar oldingi signaldan
+    beri uzoq vaqt o'tgan bo'lsa (internet uzildi, Telegram yig'ildi), uzilgan
+    vaqt shu yerning o'zida deadline'ga qo'shiladi — shunda "soat yurib ketgan"
+    holat yuzaga kelmaydi. Qolgan soniyalarni qaytaradi."""
+    remaining = await apply_resume(session, attempt)
     if index is not None and index >= 0:
         attempt.last_index = index
-    await session.commit()
+        await session.commit()
+    return remaining
 
 
 async def find_resumable_attempt(session: AsyncSession, test_id: int, learner_id: int) -> Attempt | None:
