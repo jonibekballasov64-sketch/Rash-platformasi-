@@ -20,6 +20,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Integer,
     JSON,
@@ -197,7 +198,7 @@ class Attempt(Base):
     finished_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Rash bo'yicha hisoblangan 44-test balli (0-75, ba'zan undan ham yuqori chiqishi mumkin)
-    raw_correct_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    raw_correct_count: Mapped[float | None] = mapped_column(Float, nullable=True)
     rasch_score_75: Mapped[float | None] = mapped_column(nullable=True)
 
     # WITH_ESSAY uchun: AI hisoblagan ball. ONLY_44 uchun: admin/o'quvchi qo'lda kiritgan ball.

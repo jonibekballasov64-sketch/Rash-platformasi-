@@ -99,7 +99,7 @@ async def recompute_test_results(
         if score is None:
             continue
         attempt.raw_correct_count = sum(
-            1 for a in attempt.answers if a.is_correct
+            (0.5 if a.sub_part else 1.0) for a in attempt.answers if a.is_correct
         )
         attempt.rasch_score_75 = score
 

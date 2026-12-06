@@ -53,6 +53,10 @@ async def init_db() -> None:
         await conn.execute(
             text("ALTER TABLE attempts ADD COLUMN IF NOT EXISTS last_index INTEGER DEFAULT 0")
         )
+        # To'g'ri javoblar soni endi 44 ballik (40-44 da har qism 0.5) — Float
+        await conn.execute(
+            text("ALTER TABLE attempts ALTER COLUMN raw_correct_count TYPE DOUBLE PRECISION")
+        )
 
 
 @asynccontextmanager

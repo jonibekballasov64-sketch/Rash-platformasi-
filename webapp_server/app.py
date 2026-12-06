@@ -569,7 +569,8 @@ async def finish_attempt(attempt_id: int, payload: FinishIn = FinishIn()) -> dic
             attempt.status = AttemptStatus.EXPIRED if was_expired else AttemptStatus.FINISHED
             attempt.finished_at = dt.datetime.utcnow()
 
-            raw_correct = sum(1 for a in attempt.answers if a.is_correct)
+            # Ikki qismli savol (40-44) A va B qismlari 0.5 balldan: jami 44 ball
+            raw_correct = sum((0.5 if a.sub_part else 1.0) for a in attempt.answers if a.is_correct)
             attempt.raw_correct_count = raw_correct
 
             essay_score_75 = None
