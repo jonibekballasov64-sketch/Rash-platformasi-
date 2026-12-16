@@ -430,6 +430,7 @@ async def get_attempt(attempt_id: int) -> dict[str, Any]:
             .options(
                 selectinload(Attempt.test).selectinload(Test.questions).selectinload(Question.passage),
                 selectinload(Attempt.answers),
+                selectinload(Attempt.essay),
             )
         )
         attempt = result.scalar_one_or_none()
@@ -467,6 +468,7 @@ async def get_attempt(attempt_id: int) -> dict[str, Any]:
             "essay_min_words": MIN_ESSAY_WORDS,
             "status": attempt.status.value,
             "last_index": attempt.last_index or 0,
+            "essay_text": (attempt.essay.text if attempt.essay else "") or "",
             "answers": saved_answers,
             "questions": questions_payload,
         }
@@ -566,6 +568,16 @@ async def finish_attempt(attempt_id: int, payload: FinishIn = FinishIn()) -> dic
                     return {"resumed": True, "remaining_seconds": remaining}
 
             was_expired = dt.datetime.utcnow() > _naive_utc(attempt.deadline_at)
+
+            # 2-tur (with_essay): esse yozilmagan bo'lsa, vaqt tugamaguncha
+            # yakunlab bo'lmaydi (vaqt tugasa — baribir yakunlanadi).
+            if (
+                attempt.test.test_type == TestType.WITH_ESSAY
+                and not was_expired
+                and not ((attempt.essay.text if attempt.essay else "") or "").strip()
+            ):
+                return {"essay_required": True}
+
             attempt.status = AttemptStatus.EXPIRED if was_expired else AttemptStatus.FINISHED
             attempt.finished_at = dt.datetime.utcnow()
 

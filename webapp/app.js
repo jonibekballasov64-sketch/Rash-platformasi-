@@ -132,6 +132,7 @@ async function load() {
   state.deadline = new Date(state.data.deadline_at);
   // Uzilgan joydan davom ettirish: saqlangan javoblar va oxirgi ekran
   Object.assign(state.answers, state.data.answers || {});
+  state.essayText = state.data.essay_text || "";
   state.currentIndex = Math.min(state.data.last_index || 0, totalScreens() - 1);
   setupDisconnectHandlers(); // Disconnect handlerlari o'rnatiladi
   startTimer();
@@ -488,6 +489,13 @@ async function pauseTest() {
 els.pauseBtn.addEventListener("click", pauseTest);
 
 async function requestFinish() {
+  // 2-tur (with_essay): esse yozilmasa testni yakunlab bo'lmaydi
+  if (state.data.test_type === "with_essay" && !String(state.essayText || "").trim()) {
+    alert("Esse yozilmagan. Testni esse yozmasdan yakunlab bo'lmaydi — avval esseni yozing.");
+    state.currentIndex = state.screens.length;
+    render();
+    return;
+  }
   const missing = getUnansweredNumbers();
   const msg = missing.length > 0
     ? `Quyidagi savollarga javob belgilamagansiz: ${missing.join(", ")}.\n\nHaqiqatdan yakunlaysizmi?`
@@ -503,6 +511,12 @@ async function finishTest(auto) {
   document.querySelectorAll(".short-answer-input[data-qid]").forEach((inp) => {
     if (inp.value) pending.push(saveAnswer(Number(inp.dataset.qid), inp.dataset.sub || null, inp.value));
   });
+  if (state.data.test_type === "with_essay" && state.essayText) {
+    pending.push(api(`/api/attempt/${attemptId}/essay`, {
+      method: "POST",
+      body: JSON.stringify({ text: state.essayText }),
+    }));
+  }
   await Promise.allSettled(pending);
   document.getElementById("nav-bar").style.display = "none";
   els.finishBtn.disabled = true;
@@ -533,6 +547,11 @@ async function finishTest(auto) {
       method: "POST",
       body: JSON.stringify(body),
     });
+    if (result && result.essay_required) {
+      alert("Esse yozilmagan. Testni esse yozmasdan yakunlab bo'lmaydi.");
+      location.reload();
+      return;
+    }
     if (result && result.resumed) {
       // Server: o'quvchi uzilgan edi, vaqt qaytarildi — testni davom ettiramiz
       location.reload();
