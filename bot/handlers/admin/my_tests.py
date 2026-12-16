@@ -328,7 +328,7 @@ async def on_export_results(callback: CallbackQuery, bot: Bot) -> None:
 
 @router.callback_query(F.data.startswith("retryessay:"))
 async def on_retry_essay(callback: CallbackQuery, bot: Bot) -> None:
-    """Esse AI tekshiruvi xato bergan bo'lsa (masalan OpenAI balans/limit
+    """Esse AI tekshiruvi xato bergan bo'lsa (masalan Claude balans/limit
     tugagan), admin shu tugmani bosib esseni qayta tekshirtiradi. Esse matni
     bazada (EssayResponse.text) saqlanib turgani uchun hech qachon yo'qolmaydi
     — faqat AI baholash bosqichi qayta ishga tushiriladi. Bu FAQAT adminga
@@ -368,7 +368,7 @@ async def on_retry_essay(callback: CallbackQuery, bot: Bot) -> None:
             grade_result = await grade_essay(essay_text, attempt.test.essay_topic or "")
         except NotConfiguredError:
             await callback.message.answer(
-                "⚠️ OPENAI_API_KEY hali sozlanmagan (yoki noto'g'ri). Railway'dagi "
+                "⚠️ ANTHROPIC_API_KEY hali sozlanmagan (yoki noto'g'ri). Railway'dagi "
                 "webapp servisi (affectionate-elegance) Variables bo'limini tekshirib, "
                 "qayta urinib ko'ring.",
                 reply_markup=_retry_keyboard(attempt_id),
@@ -376,7 +376,7 @@ async def on_retry_essay(callback: CallbackQuery, bot: Bot) -> None:
             return
         except Exception:
             await callback.message.answer(
-                "⚠️ Esse AI tekshiruvida yana xatolik yuz berdi (masalan, OpenAI hisobida "
+                "⚠️ Esse AI tekshiruvida yana xatolik yuz berdi (masalan, Claude hisobida "
                 "balans/limit tugagan bo'lishi mumkin). Hisobni to'ldirib, birozdan so'ng "
                 "qayta urinib ko'ring — esse matni yo'qolmagan, saqlanib turibdi.",
                 reply_markup=_retry_keyboard(attempt_id),

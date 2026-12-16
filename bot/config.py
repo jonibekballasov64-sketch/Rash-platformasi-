@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     # har bir esse tekshiruvi ancha kam pul sarflaydi. Xohlasangiz Railway'da
     # OPENAI_MODEL o'zgaruvchisini qo'yib (masalan "gpt-4o") kuchliroq modelga
     # o'tkazishingiz mumkin.
+    # Esse tekshiruvi uchun Claude (Anthropic). Kalit qo'yilsa, OpenAI o'rniga shu ishlatiladi.
+    anthropic_api_key: str = ""
+    claude_model: str = "claude-sonnet-5-5"
+
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
 

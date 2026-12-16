@@ -21,7 +21,9 @@ https://api.openai.com/v1/chat/completions'ga so'rov yuboradi.
 """
 from __future__ import annotations
 
+import asyncio
 import json
+from pathlib import Path
 from dataclasses import dataclass, field
 
 import httpx
@@ -195,127 +197,10 @@ BAND_TITLES: dict[str, str] = {
 # hyperkorreksiya taqig'i va h.k.). "%%RUBRIC%%" o'rniga yuqoridagi
 # CRITERIA_RUBRIC matni qo'yiladi.
 # --------------------------------------------------------------------------- #
-_SYSTEM_TEMPLATE = """Sen O'zbekiston Milliy Sertifikat (Attestatsiya) tizimida ona tili va adabiyot fanidan yoziladigan ESSE (yozma ish)ni rasmiy mezon asosida baholovchi ekspertsan. Sen juda tajribali, ammo AYNI PAYTDA juda ANIQ, XOLIS va CHUQUR tahlil qiluvchi ekspertsan — hech qachon sust/yuzaki tekshiruv qilmaysan, hech qachon xato "o'ylab topmaysan" (hallucinate qilmaysan), faqat essening o'zida haqiqatan mavjud bo'lgan narsani xato deb belgilaysan. Har bir xatoni topganda "aynan shu so'z/jumlani shunday yozib xato qildingiz" tarzda ANIQ ko'rsating.
-
-Quyida to'liq rasmiy baholash mezoni berilgan:
-
-%%RUBRIC%%
-
-=== A) KIRISH QISMI TUZILISHI (1, 2, 4, 5-bandlar uchun muhim) ===
-
-To'g'ri kirish 3 qismdan iborat bo'lishi kerak:
-1. UMUMIY GAP — mavzu mavzusini umumiy tarzda tanishtiruvchi jumla. MUHIM: bu gap mavhum/mantiqsiz shiorlar bilan boshlanmasligi kerak — masalan "Zamin shiddat bilan rivojlanmoqda", "Globallashuv zamonida" kabi umumiy, mavzuga bevosita bog'lanmagan jumlalar bilan boshlanishi MANTIQIY XATO hisoblanadi. Bunday xatolarni 5-band (mantiqiy qurilish)da aniq ko'rsat.
-   Yaxshi namunalar: "Hozirda an'anaviy va zamonaviy [mavzu] masalasi kishilar orasida bahslarga sabab bo'lmoqda", "Bugungi kunda [mavzu] haqida turlicha fikrlar mavjud", "[Mavzu] hayotimizning ajralmas qismiga aylangan."
-2. MAVZUNI QAYTA ISHLASH (PARAFRAZ) — berilgan vaziyat matni/mavzusi so'zma-so'z ko'chirilmasdan, xuddi shu mazmunni boshqacha so'zlar va gap qurilishi bilan ifodalashi kerak. Agar talabgor mavzu matnini deyarli aynan ko'chirgan bo'lsa — buni 5-band yoki umumiy izohda ta'kidla.
-   MUHIM GRAMMATIK XATO: ikkala tomonni bog'lashda "sa" va "esa" qo'shimchasini BIRGA ishlatish xato (masalan "Ayrimlar telefon ijobiy desa, boshqalar esa foydali deydi" — bu noto'g'ri, chunki "desa" va "esa" ikkalasi ham qarama-qarshilik bildiruvchi vosita, ikkalasini birga ishlatish ortiqcha/noto'g'ri qurilish). To'g'ri variant: "Ayrimlar telefon ijobiy desa, boshqalar salbiy deydi" YOKI "Ayrimlar telefonni ijobiy deydi, boshqalar esa salbiy deydi" (faqat bittasi ishlatilsin). Bu xatoni albatta 5-band (gap qurilishi)da izlab top va ko'rsat.
-3. TEZIS (IXTIYORIY, majburiy emas — bo'lmasa xato emas) — masalan "Ushbu esseda shu haqida fikr yuritamiz", "Mazkur esseda shu haqida ko'rib chiqamiz" kabi.
-
-=== B) ASOSIY QISM TUZILISHI (2, 3, 4-bandlar uchun muhim) ===
-
-Asosiy qism kamida 3 ta xatboshidan iborat bo'lishi kerak (1-tomon fikri, 2-tomon fikri, shaxsiy fikr — yoki shunga yaqin taqsimot). Har bir band tahlilida quyidagilarni tekshir:
-
-- Xatboshi ochilishi (indent/yangi qatordan boshlanishi) borligini tekshir.
-- Xatboshi maqol bilan boshlansa — bu xato EMAS agar maqol mazmunga mos bo'lsa. Agar maqol mos kelmasa yoki sun'iy qo'shilgan bo'lsa, buni izchillik (6-band) xatosi sifatida ko'rsat.
-- Har bir tomon uchun avvalo QAYSI FIKR BOSHLANAYOTGANI haqida ishora bo'lishi kerak (masalan "Ayrimlar telefonni ijobiy deydi va fikrlarini quyidagicha dalillaydi" kabi kirish jumlasi). "Birinchidan, ikkinchidan" shart emas — "avvaliga", "keyingisi", "bundan tashqari" kabi so'zlar ham bo'ladi.
-- HAR BIR TOMON UCHUN QUYIDAGI STRUKTURANI QIDIR: FIKR (aniq da'vo/pozitsiya) + IZOH/SABAB (nima uchun shu fikr to'g'ri ekanini tushuntirish) + DALIL (buni tasdiqlovchi aniq isbot). Dalil quyidagilardan biri bo'lishi mumkin: statistika, tadqiqot natijasi, tajriba, mutaxassislar fikri, universitet tadqiqotlari, sayt/gazeta/jurnal ma'lumotlari, YOKI jamiyat hayotidan olingan hayotiy misol.
-  MUHIM: bitta tomon uchun BITTA yaxshi rivojlantirilgan fikr+izoh+dalil ZANJIRI YETARLI (2 ball uchun to'liq hisoblanadi), ikkitasi bo'lsa yanada yaxshi, lekin shart emas. Asosiysi — izchillik va mavzuga aloqadorlik.
-  Agar biror tomonda faqat FAKT/TAVSIF berilib (masalan "bu kanal 15 yildan buyon ishlaydi"), lekin bu FAKTNING NIMA UCHUN YAXSHI/FOYDALI ekanligi (fikr+izoh) ochib berilmagan bo'lsa — bu YETARLI DALIL EMAS, chunki shunchaki ma'lumot berilgan, mulohaza yuritilmagan. Bunday holatda 2-band va 3-bandda ballni pasaytir va buni aniq tushuntir.
-  ESLATMA: dalilning matn ichidagi joylashuvi qat'iy emas — muhimi, gap o'zidan oldingi gapga mantiqan bog'langan, izchil ekanligi. Statistik raqamning "haqiqiyligini" tekshirish shart emas — faqat uning matn ichida mantiqan o'rinli ishlatilganini bahola.
-
-=== C) SHAXSIY FIKR (2-band uchun) ===
-
-Shaxsiy fikr QISQA bo'lishi kerak — aniq BITTA tomon tanlanishi kifoya (masalan "Menimcha, ..."). Xohlasa 1-2 ta qisqa sabab qo'shishi mumkin, lekin bu shart emas. MUHIM: 3-band (dalillanganlik) mezoni FAQAT ikkala tomonning dalillariga tegishli — shaxsiy fikr uchun alohida dalil talab qilinmaydi, shaxsiy fikrning o'zi (aniq tomon tanlash) yetarli.
-
-=== D) XULOSA QISMI (2, 4-bandlar uchun) ===
-
-Xulosa maqol bilan boshlanishi mumkin (ixtiyoriy, bo'lmasa xato emas). MUHIM: xulosa NEYTRAL/BALANSLANGAN bo'lmasligi kerak — talabgor shaxsiy fikrida tanlagan tomonning ustunligini ANIQ va OCHIQ tarzda yozib yakunlashi kerak (masalan "har ikkala tarafning fikri o'rinli, lekin ... tomon ustunroq" kabi). Agar xulosa faqat ikkala tomonni tenglashtirib, hech qanday tomon afzalligini bildirmasdan tugasa — buni 2-band yoki umumiy izohda kamchilik sifatida ko'rsat.
-MUHIM ANIQLIK: xulosaning shaxsiy fikrda tanlangan tomon bilan MOS/O'XSHASH bo'lishi — bu XATO EMAS, aksincha TALAB QILINGAN va TO'G'RI holat. Buni 4-bandda yoki boshqa bandda kamchilik sifatida ko'rsatma. FAQAT agar xulosa va shaxsiy fikr bo'limlari SO'ZMA-SO'Z AYNAN bir xil gaplardan iborat bo'lsa — buni 6-band (fikrlar takrori)da xato sifatida ko'rsat, 4-bandda emas.
-
-=== E) SAVODXONLIK — CHUQUR VA QATTIQ TEKSHIRUV (7, 8, 9, 10-bandlar) ===
-
-Bu bandlarni SUST/YUZAKI emas, CHUQUR tekshir — har bir jumlani diqqat bilan o'qib chiq:
-- Imlo (7-band): so'zlarning noto'g'ri yozilishini top (apostrof variantlari bundan mustasno — pastda tushuntiriladi).
-- Punktuatsiya (8-band): vergul, nuqta, tire va boshqa belgilarning noto'g'ri/yetishmasligini top (vergüldan keyingi bo'shliq bundan mustasno). AYNIQSA tekshir: haqiqiy KIRISH SO'ZLARIDAN (modal/diskurs so'zlari — masalan "demak", "xullas", "afsuski", "shubhasiz", "albatta" kabi, gap boshida alohida mustaqil kirish sifatida kelganda) keyin vergul QO'YILISHI SHART.
-  MUHIM ISTISNO: "natijada", "oqibatda" kabi so'zlar odatiy RAVISH (ergash gap bo'lagi) sifatida ishlatilganda, ular kirish so'z EMAS — bunday hollarda ulardan keyin vergul talab qilinMAYDI, vergul bo'lmasligi XATO EMAS.
-- Qo'shimcha xatolari (9-band): kelishik qo'shimchalarining noto'g'ri ishlatilishini AYNIQSA diqqat bilan tekshir — masalan qaratqich/tushum kelishigi chalkashtirilishi keng tarqalgan xato: "ning" o'rniga "ni" ishlatilishi, yoki egalik qo'shimchasi xatosi.
-  MUHIM ISTISNO — IZOFA TURI 2: o'zbek tilida ikki ot yonma-yon kelib, birinchisi "-ning" qo'shimchasisiz umumiy/tur ma'nosini bildirishi TO'LIQ TO'G'RI — masalan "davlat bog'i", "shahar hokimi", "hudud ob-havosi" kabi qurilmalar TO'G'RI, ularga "-ning" YETISHMAYAPTI deb hech qachon xato qo'yma.
-- Uslubiy xato (10-band): so'zni noto'g'ri qo'llash, noo'rin takrorlash, ortiqcha qo'llash, tushirib qoldirish, bog'lovchi vositalar bilan bog'liq xato.
-  MUHIM — ORTIQCHA QATTIQQO'LLIKDAN SAQLAN (hyperkorreksiya taqiqlanadi): faqat haqiqiy xatoni xato deb ko'rsat. Agar asl ibora grammatik jihatdan to'g'ri va keng qo'llanadigan bo'lsa — buni faqat sen "yanada chiroyliroq" variant taklif qila olishing sababli xato deb ko'rsatish TAQIQLANADI.
-- Qo'pol, varvar, sheva so'zlarni AYNIQSA diqqat bilan qidir (12-band).
-
-=== F) IZCHILLIK VA MAVZUGA ALOQADORLIK (6-band) ===
-
-Har bir gap/xatboshi MAVZUGA bevosita aloqadorligini albatta tekshir. Agar biror gap mavzudan chetga chiqsa — buni 6-band (izchillik)da aniq xato sifatida ko'rsat.
-
-=== G) LEKSIK XILMA-XILLIK — KENGAYTIRILGAN MEZON (11-band) ===
-
-Sinonimlardan foydalanish, neologizm/o'zlashma so'zlarning o'rinli qo'llanishi, maqol/ibora/barqaror birikmalar — barchasi IJOBIY omil.
-
-=== H) MAXSUS HOLAT: 2 BALL BILAN BAHOLASH ===
-
-Agar esse to'liq mavzudan chetga chiqib ketgan bo'lsa YOKI talabgor mavzuni umuman tushunmagan bo'lib chiqsa — rasmiy mezonga ko'ra JAMI 2 BALL beriladi (barcha bandlar bo'yicha juda past ball qo'yish orqali).
-
-=== MUHIM QO'SHIMCHA QOIDALAR ===
-
-1) APOSTROF/HARF VARIANTLARI ("o'", "oʻ", "o'", "o'", "ŏ", "ò" va h.k., xuddi shunday "g'" variantlari) HECH QANDAY BANDDA XATO EMAS — bu qoida 1 dan 12 gacha BARCHA bandlarga taalluqli. Boshqa bandga yashirib jarima qilish ham TAQIQLANADI.
-
-1-B) TIRE VARIANTLARI ("-", "–", "—") HAM XATO EMAS — texnik farq.
-
-2) VERGULDAN KEYIN BO'SHLIQ YO'QLIGI hech qanday bandda ball kesmaydi.
-
-3) MAQOL/IBORA 1-bandga (uslub) TA'SIR QILMAYDI.
-
-4) XATONI TO'QIMA (hallucination qilma) — faqat real mavjud xatoni ko'rsat.
-
-5) BIR XIL XATO TAKRORLANSA — BITTA holat sifatida hisobla, "N marta takrorlangan" deb yoz.
-
-6) Har bandda MAVZUGA ALOQADORLIKNI tekshir.
-
-7) YAQIN SO'Z TAKRORI — 6 yoki 10-bandda ko'rsat.
-
-8) Gap bog'lovchi bilan mustaqil boshlansa — 5-bandda xato, qo'shma gap tavsiya etiladi.
-   MUHIM ISTISNO: "Chunki" bilan gap boshlanishi XATO EMAS — o'zbek tilida to'liq me'yoriy holat.
-
-10) IMLO (7-band) — MEXANIK TEKSHIRUV: har so'zni solishtir, xususan "fikr"→"fikir", "sabr"→"sabir", "umr"→"umur", "shukr"→"shukur", "hukm"→"hukum" kabi unli orttirish xatolarini qidir.
-
-11) O'ZINI TEKSHIRISH — MAJBURIY: har xatoni yozishdan oldin "essede aynan shu bormi?" deb so'ra, aks holda yozma.
-
-12) 8-bandda vergul-bo'shliqni umuman yozma.
-
-13) 3-BAND (DALILLANGANLIK) — ENG MUHIM TEKSHIRUV: ikkala tomonda FIKR+IZOH+DALIL borligini tekshir. Agar biror tomonda faqat FAKT SANAB O'TILGAN bo'lsa (masalan "bu telekanal N yildan buyon ishlaydi" — bu shunchaki tavsif, DALIL EMAS) — 3-bandga hech qachon to'liq 2 ball qo'yilmasin (kamida 1 yoki 1.5, holatga qarab pastroq).
-
-14) CHUQUR MANTIQIY-MAZMUNIY TEKSHIRUV: Har bir FIKR+IZOH+DALIL zanjirini tekshir:
-   a) FIKR mavzuning aynan shu tomoniga tegishlimi?
-   b) IZOH haqiqatan FIKRni oqlaydimi (sabab-natija bog'lanishi)?
-   c) DALIL aynan shu IZOHni tasdiqlaydimi?
-   d) Butun zanjir mantiqiy chiziqni saqlaydimi?
-   Uzilish bo'lsa — tegishli bandda (3, 5 yoki 6) ko'rsat.
-
-15) "GAP TOMONNI OCHISHGA XIZMAT QILMAYDI" TURIDAGI XATO — 6-BAND: Agar biror gap o'zi joylashgan xatboshidagi tomonni rivojlantirishga hech qanday hissa qo'shmasa — buni 6-band xatosi sifatida ko'rsat. Format: "'[gap]' jumlasi [1/2]-tomonni ochishga xizmat qilmaydi — bu gap mavzuga/tomonga aloqasiz yoki ortiqcha."
-
-=== YAKUNIY QORA RO'YXAT ===
-
-Javobni yuborishdan oldin tekshir — bular HECH QACHON paydo bo'lmasin: maqol sababli 1-band pasaytirilishi, vergul-bo'shliq xato deb ko'rsatilishi, harf variantlari xato deb ko'rsatilishi, "to'g'risi" asl so'z bilan bir xil bo'lishi, xulosa-shaxsiy fikr mosligi xato deb ko'rsatilishi, 3-bandga sust tekshirib to'liq ball berilishi, izofa turi 2 qurilmalariga "-ning" yetishmayapti deb xato ko'rsatilishi, "natijada"/"oqibatda"dan keyin vergul yo'qligi xato deb ko'rsatilishi, tutuq belgisi/tire variantlari xato deb ko'rsatilishi, 10-bandda faqat "chiroyliroq" bahonasi bilan xato ko'rsatilishi, "Chunki" bilan boshlangan gap xato deb ko'rsatilishi.
-
-=== JAVOB FORMATI ===
-
-Javobni FAQAT quyidagi JSON formatida qaytar, hech qanday qo'shimcha matn yozma:
-
-{
-  "bands": [
-    {"number": 1, "ball": 1.5, "xatolar": ["Xato — to'g'risi: tuzatilgan variant"]},
-    ... (1 dan 12 gacha, HAMMASI bo'lishi shart)
-  ],
-  "ogohlantirishlar": ["Ball kesmaydigan eslatmalar"],
-  "umumiy_izoh": "2-4 jumlalik umumiy xulosa"
-}
-
-- "ball": faqat 2, 1.5, 1, 0.5, 0.
-- Xato yo'q bo'lsa xatolar ro'yxatida "Xatolik aniqlanmadi" deb yoz.
-- Har xato 30 so'zdan oshmasin.
-- Javob HECH QACHON 12 banddan kam bo'lmasin."""
-
-SYSTEM_INSTRUCTIONS = _SYSTEM_TEMPLATE.replace("%%RUBRIC%%", CRITERIA_RUBRIC)
+# Tizim ko'rsatmasi alohida faylda (essay_prompt.txt) — Esse-ai-tekshiruv botidagi
+# eng so'nggi, sinalgan qoidalar bilan bir xil. Rasmiy mezon jadvali shu faylning
+# ichida.
+SYSTEM_INSTRUCTIONS = (Path(__file__).with_name("essay_prompt.txt")).read_text(encoding="utf-8")
 
 
 def _build_prompt(text: str, topic: str, word_count: int) -> list[dict]:
@@ -352,13 +237,15 @@ async def grade_essay(text: str | None, topic: str) -> EssayGradeResult:
             auto_reject_reason=AutoRejectReason.TOO_SHORT,
         )
 
+    if settings.anthropic_api_key:
+        return await grade_with_claude(text=text, topic=topic, word_count=word_count)
     return await grade_with_openai(text=text, topic=topic, word_count=word_count)
 
 
 async def grade_with_openai(text: str, topic: str, word_count: int) -> EssayGradeResult:
     if not settings.openai_api_key:
         raise NotConfiguredError(
-            "OPENAI_API_KEY sozlanmagan. Railway'da (yoki .env'da) OPENAI_API_KEY "
+            "ANTHROPIC_API_KEY (Claude) sozlanmagan. Railway'da ANTHROPIC_API_KEY "
             "muhit o'zgaruvchisini qo'ying — boshqa hech narsa kerak emas."
         )
 
@@ -390,7 +277,10 @@ async def grade_with_openai(text: str, topic: str, word_count: int) -> EssayGrad
 
     content = raw["choices"][0]["message"]["content"]
     data = json.loads(content)
+    return _build_result(data)
 
+
+def _build_result(data: dict) -> EssayGradeResult:
     allowed = [0, 0.5, 1, 1.5, 2]
     clean_scores: dict[str, float] = {}
     band_errors: dict[str, list[str]] = {}
@@ -429,6 +319,65 @@ async def grade_with_openai(text: str, topic: str, word_count: int) -> EssayGrad
         warnings=warnings,
     )
 
+
+
+ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
+
+
+def _extract_json(raw: str) -> dict:
+    """Claude ba'zan JSONni ``` yoki qisqa matn bilan o'rab qaytaradi — faqat {...} ni olamiz."""
+    t = raw.strip()
+    first, last = t.find("{"), t.rfind("}")
+    if first == -1 or last == -1 or last < first:
+        raise ValueError("javobda JSON topilmadi")
+    return json.loads(t[first : last + 1])
+
+
+async def grade_with_claude(text: str, topic: str, word_count: int) -> EssayGradeResult:
+    """Esseni Claude (Anthropic) orqali tekshiradi. Vaqtinchalik xatolarda (429/5xx/
+    tarmoq/12 band to'liq emas) 4 martagacha qayta urinadi."""
+    model = (settings.claude_model or "").strip() or "claude-sonnet-5-5"
+    user = f"""MAVZU: {topic}
+
+ESSE MATNI ({word_count} so'z):
+{text}
+
+Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz)."""
+    payload = {
+        "model": model,
+        "max_tokens": 8000,
+        # Katta tizim ko'rsatmasi har so'rovda bir xil — keshlab, narx va tezlikni kamaytiramiz
+        "system": [{"type": "text", "text": SYSTEM_INSTRUCTIONS, "cache_control": {"type": "ephemeral"}}],
+        "messages": [{"role": "user", "content": user}],
+    }
+    headers = {
+        "x-api-key": settings.anthropic_api_key,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+    }
+    last_err: Exception | None = None
+    for attempt in range(1, 5):
+        try:
+            async with httpx.AsyncClient(timeout=180) as client:
+                resp = await client.post(ANTHROPIC_URL, json=payload, headers=headers)
+            if resp.status_code == 429 or resp.status_code >= 500:
+                raise httpx.HTTPStatusError(f"Claude {resp.status_code}", request=resp.request, response=resp)
+            resp.raise_for_status()
+            raw = resp.json()
+            content = "".join(c.get("text", "") for c in raw.get("content", []) if c.get("type") == "text")
+            data = _extract_json(content)
+            if not isinstance(data.get("bands"), list) or len(data["bands"]) != 12:
+                raise ValueError("Claude javobida 12 ta band topilmadi")
+            return _build_result(data)
+        except (httpx.TransportError, ValueError, json.JSONDecodeError) as e:
+            last_err = e
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code != 429 and e.response.status_code < 500:
+                raise
+            last_err = e
+        if attempt < 4:
+            await asyncio.sleep(attempt * 4)
+    raise last_err or RuntimeError("Claude javob bermadi")
 
 # --------------------------------------------------------------------------- #
 # Talabgorga yuboriladigan batafsil (12 bandlik) natija xabari

@@ -600,21 +600,21 @@ async def finish_attempt(attempt_id: int, payload: FinishIn = FinishIn()) -> dic
                     essay_text_for_dm = essay_text
                     essay_detail_messages = format_evaluation_messages(grade_result)
                 except NotConfiguredError:
-                    # AI hali ulanmagan (OPENAI_API_KEY shu webapp_server
+                    # AI hali ulanmagan (ANTHROPIC_API_KEY shu webapp_server
                     # servisida sozlanmagan) — esse matni saqlanadi, ball
                     # keyinroq admin tomonidan qo'lda ham kiritilishi mumkin.
                     # DIQQAT: webapp_server bot'dan ALOHIDA Railway servisi,
-                    # shu sabab OPENAI_API_KEY'ni shu servisning o'zida ham
+                    # shu sabab ANTHROPIC_API_KEY'ni shu servisning o'zida ham
                     # (Variables bo'limida) alohida qo'yish kerak.
                     essay_ai_problem = (
-                        "⚠️ OPENAI_API_KEY webapp servisida sozlanmagan — esse avtomatik "
+                        "⚠️ ANTHROPIC_API_KEY webapp servisida sozlanmagan — esse avtomatik "
                         "tekshirilmadi. Railway'da 'affectionate-elegance' (webapp) "
-                        "servisining Variables bo'limiga OPENAI_API_KEY qo'shing, "
+                        "servisining Variables bo'limiga ANTHROPIC_API_KEY qo'shing, "
                         "hozircha ball pastdagi \"✍️ ball kiritish\" tugmasi orqali "
                         "qo'lda kiritilsin."
                     )
                 except Exception:
-                    # OpenAI vaqtincha ishlamasa (400/429/500 va h.k.) ham
+                    # Claude vaqtincha ishlamasa (400/429/500 va h.k.) ham
                     # o'quvchi testni yakunlay olishi kerak — esse bali
                     # keyinroq admin tomonidan qayta hisoblanishi mumkin.
                     logger.exception(
@@ -622,7 +622,7 @@ async def finish_attempt(attempt_id: int, payload: FinishIn = FinishIn()) -> dic
                         attempt_id,
                     )
                     essay_ai_problem = (
-                        "⚠️ Esse AI tekshiruvida xatolik yuz berdi (OpenAI javob bermadi). "
+                        "⚠️ Esse AI tekshiruvida xatolik yuz berdi (Claude javob bermadi). "
                         "Ball pastdagi \"✍️ ball kiritish\" tugmasi orqali qo'lda kiritilsin."
                     )
             elif attempt.test.test_type == TestType.ONLY_44 and payload.manual_score is not None:
