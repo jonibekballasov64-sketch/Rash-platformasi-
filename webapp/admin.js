@@ -41,17 +41,20 @@ function fail(e) {
 async function listView() {
   try {
     const { tests } = await api("/api/admin/tests");
-    let html = `<div class="section-title">📚 Yaratilgan testlar</div>`;
-    if (!tests.length) html += `<div class="card flat">Hali test yo'q.</div>`;
-    html += tests
-      .map(
-        (t) => `<div class="test-row" data-id="${t.id}">
+    const row = (t) => `<div class="test-row" data-id="${t.id}">
         <div class="num">${t.n}</div>
         <div class="info"><div class="t-title">${esc(t.title || "(nomsiz)")}</div>
         <div class="t-meta">Kod: <b>${esc(t.code)}</b> · ${t.finished} yakunladi${t.in_progress ? ` · ${t.in_progress} ishlayapti` : ""}</div></div>
-        <span class="badge ${t.status}">${esc(t.status_label)}</span></div>`
-      )
-      .join("");
+        <span class="badge ${t.status}">${esc(t.status_label)}</span></div>`;
+    const own = tests.filter((t) => !t.imported);
+    const imp = tests.filter((t) => t.imported);
+    let html = `<div class="section-title">📚 Yaratilgan testlar</div>`;
+    if (!own.length) html += `<div class="card flat">Hali test yo'q.</div>`;
+    html += own.map(row).join("");
+    if (imp.length) {
+      html += `<div class="section-title" style="margin-top:18px">🤖 Claude kiritgan testlar</div>`;
+      html += imp.map(row).join("");
+    }
     show(html, "🛠 Admin panel", null);
     main.querySelectorAll(".test-row").forEach((el) => el.addEventListener("click", () => testView(el.dataset.id)));
   } catch (e) { fail(e); }

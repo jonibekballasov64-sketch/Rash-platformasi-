@@ -28,6 +28,7 @@ from bot.db.models import (
 )
 from bot.services.pdf_report import generate_results_pdf
 from bot.services.results import recompute_test_results
+from bot.services.test_import import PENDING_DIR
 
 router = APIRouter(prefix="/api/admin")
 
@@ -67,12 +68,21 @@ async def list_tests(x_init_data: str | None = Header(default=None)) -> dict[str
         )
         for tid, st, n in rows:
             counts.setdefault(tid, {})[st.value] = n
+        # pending_tests/ orqali (Claude tomonidan) kiritilgan testlar alohida guruh
+        imported_codes = {p.stem for p in PENDING_DIR.glob("*.json")} if PENDING_DIR.is_dir() else set()
         items = []
-        for i, t in enumerate(tests, start=1):
+        n_own = n_imp = 0
+        for t in tests:
             c = counts.get(t.id, {})
+            is_imp = t.code in imported_codes
+            if is_imp:
+                n_imp += 1
+            else:
+                n_own += 1
             items.append(
                 {
-                    "n": i,
+                    "n": n_imp if is_imp else n_own,
+                    "imported": is_imp,
                     "id": t.id,
                     "code": t.code,
                     "title": t.title,
