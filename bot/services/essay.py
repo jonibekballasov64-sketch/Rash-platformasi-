@@ -321,6 +321,9 @@ def _build_result(data: dict) -> EssayGradeResult:
 
 
 
+import logging
+logger = logging.getLogger(__name__)
+
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 
 
@@ -365,7 +368,18 @@ Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz)."""
             resp.raise_for_status()
             raw = resp.json()
             content = "".join(c.get("text", "") for c in raw.get("content", []) if c.get("type") == "text")
-            data = _extract_json(content)
+            try:
+                data = _extract_json(content)
+            except (ValueError, json.JSONDecodeError):
+                logger.warning(
+                    "Claude javobi JSON emas (urinish %s, stop_reason=%s, uzunlik=%s): %r",
+                    attempt, raw.get("stop_reason"), len(content), content[:400],
+                )
+                # Keyingi urinishda formatni qat'iyroq talab qilamiz
+                payload["messages"] = [
+                    {"role": "user", "content": user + "\n\nMUHIM: javob FAQAT bitta JSON ob'ekt bo'lsin, '{' belgisi bilan boshlansin va '}' bilan tugasin. Hech qanday izoh, kirish yoki rad etish matni yozma — esse qanday bo'lmasin (qisqa, mavzudan chetga chiqqan yoki g'alati bo'lsa ham) 12 bandni mezon bo'yicha baholab, JSON qaytar."}
+                ]
+                raise
             if not isinstance(data.get("bands"), list) or len(data["bands"]) != 12:
                 raise ValueError("Claude javobida 12 ta band topilmadi")
             return _build_result(data)
