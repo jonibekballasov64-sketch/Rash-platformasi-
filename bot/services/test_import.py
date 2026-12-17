@@ -51,8 +51,15 @@ async def import_pending_tests() -> None:
 async def _import_one(spec: dict, admin_telegram_id: int) -> None:
     code = spec["code"]
     async with get_session() as session:
-        exists = await session.execute(select(Test.id).where(Test.code == code))
-        if exists.scalar_one_or_none() is not None:
+        existing = (await session.execute(select(Test).where(Test.code == code))).scalar_one_or_none()
+        if existing is not None:
+            # Bir martalik tuzatish: davomiylik hali eski qiymatda bo'lsa yangilanadi
+            # (admin panelda o'zgartirilgan bo'lsa tegilmaydi).
+            old_dur = spec.get("fix_duration_from")
+            if old_dur and existing.duration_minutes == old_dur:
+                existing.duration_minutes = spec["duration_minutes"]
+                await session.commit()
+                logger.info("AUTO-IMPORT: %s davomiyligi %s -> %s", code, old_dur, spec["duration_minutes"])
             # Test bor — tahrirlar endi admin paneldan (/admin) qilinadi, shuning
             # uchun JSON bilan qayta yozilmaydi.
             logger.info("AUTO-IMPORT: %s allaqachon bor, o'tkazib yuborildi", code)
