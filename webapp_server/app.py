@@ -569,15 +569,6 @@ async def finish_attempt(attempt_id: int, payload: FinishIn = FinishIn()) -> dic
 
             was_expired = dt.datetime.utcnow() > _naive_utc(attempt.deadline_at)
 
-            # 2-tur (with_essay): esse yozilmagan bo'lsa, vaqt tugamaguncha
-            # yakunlab bo'lmaydi (vaqt tugasa — baribir yakunlanadi).
-            if (
-                attempt.test.test_type == TestType.WITH_ESSAY
-                and not was_expired
-                and not ((attempt.essay.text if attempt.essay else "") or "").strip()
-            ):
-                return {"essay_required": True}
-
             attempt.status = AttemptStatus.EXPIRED if was_expired else AttemptStatus.FINISHED
             attempt.finished_at = dt.datetime.utcnow()
 

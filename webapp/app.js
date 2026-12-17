@@ -489,18 +489,15 @@ async function pauseTest() {
 els.pauseBtn.addEventListener("click", pauseTest);
 
 async function requestFinish() {
-  // 2-tur (with_essay): esse yozilmasa testni yakunlab bo'lmaydi
-  if (state.data.test_type === "with_essay" && !String(state.essayText || "").trim()) {
-    alert("Esse yozilmagan. Testni esse yozmasdan yakunlab bo'lmaydi — avval esseni yozing.");
-    state.currentIndex = state.screens.length;
-    render();
-    return;
-  }
   const missing = getUnansweredNumbers();
   const msg = missing.length > 0
     ? `Quyidagi savollarga javob belgilamagansiz: ${missing.join(", ")}.\n\nHaqiqatdan yakunlaysizmi?`
     : "Haqiqatdan yakunlaysizmi?";
-  const ok = await showConfirm(msg);
+  const noEssay = state.data.test_type === "with_essay" && !String(state.essayText || "").trim();
+  const full = noEssay
+    ? "⚠️ Esse yozilmagan! Esse yozmasangiz, natijangiz past chiqadi.\n\n" + msg
+    : msg;
+  const ok = await showConfirm(full);
   if (ok) finishTest(false);
 }
 
@@ -547,11 +544,6 @@ async function finishTest(auto) {
       method: "POST",
       body: JSON.stringify(body),
     });
-    if (result && result.essay_required) {
-      alert("Esse yozilmagan. Testni esse yozmasdan yakunlab bo'lmaydi.");
-      location.reload();
-      return;
-    }
     if (result && result.resumed) {
       // Server: o'quvchi uzilgan edi, vaqt qaytarildi — testni davom ettiramiz
       location.reload();
