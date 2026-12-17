@@ -326,6 +326,32 @@ logger = logging.getLogger(__name__)
 
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 
+_GRADE_TOOL = {
+    "name": "baholash",
+    "description": "Esseni 12 band bo'yicha baholash natijasini topshirish.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "bands": {
+                "type": "array",
+                "description": "Aynan 12 ta band (1 dan 12 gacha).",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "number": {"type": "integer"},
+                        "ball": {"type": "number", "enum": [0, 0.5, 1, 1.5, 2]},
+                        "xatolar": {"type": "array", "items": {"type": "string"}},
+                    },
+                    "required": ["number", "ball", "xatolar"],
+                },
+            },
+            "umumiy_izoh": {"type": "string"},
+            "ogohlantirishlar": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["bands"],
+    },
+}
+
 
 def _extract_json(raw: str) -> dict:
     """Claude ba'zan JSONni ``` yoki qisqa matn bilan o'rab qaytaradi — faqat {...} ni olamiz."""
@@ -352,6 +378,10 @@ Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz)."""
         # Katta tizim ko'rsatmasi har so'rovda bir xil — keshlab, narx va tezlikni kamaytiramiz
         "system": [{"type": "text", "text": SYSTEM_INSTRUCTIONS, "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": user}],
+        # Javobni majburiy "asbob" (tool) orqali olamiz — Claude JSON'ni qo'lda yozmaydi,
+        # shuning uchun "JSON topilmadi" / noto'g'ri qo'shtirnoq xatolari bo'lmaydi.
+        "tools": [_GRADE_TOOL],
+        "tool_choice": {"type": "tool", "name": "baholash"},
     }
     headers = {
         "x-api-key": settings.anthropic_api_key,
@@ -368,8 +398,12 @@ Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz)."""
             resp.raise_for_status()
             raw = resp.json()
             content = "".join(c.get("text", "") for c in raw.get("content", []) if c.get("type") == "text")
+            tool_input = next(
+                (c.get("input") for c in raw.get("content", []) if c.get("type") == "tool_use" and isinstance(c.get("input"), dict)),
+                None,
+            )
             try:
-                data = _extract_json(content)
+                data = tool_input if tool_input is not None else _extract_json(content)
             except (ValueError, json.JSONDecodeError):
                 logger.warning(
                     "Claude javobi JSON emas (urinish %s, stop_reason=%s, uzunlik=%s): %r",
