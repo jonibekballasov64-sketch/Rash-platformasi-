@@ -965,48 +965,64 @@ async def _regrade_unscored_essays() -> None:
         return
     logger.info("REGRADE: %s ta baholanmagan esse topildi", len(ids))
     ok = fail = 0
-    for aid in ids:
-        try:
-            async with get_session() as session:
-                a = (
-                    await session.execute(
-                        select(Attempt)
-                        .where(Attempt.id == aid)
-                        .options(
-                            selectinload(Attempt.essay),
-                            selectinload(Attempt.test),
-                            selectinload(Attempt.learner),
+    sem = asyncio.Semaphore(4)  # bir vaqtda 4 ta esse
+
+    async def _send_retry(chat_id: int, text: str, parse_mode: str | None = None) -> None:
+        for i in range(3):
+            try:
+                await _send_telegram_message(chat_id, text, parse_mode=parse_mode)
+                return
+            except Exception:
+                if i == 2:
+                    raise
+                await asyncio.sleep(3)
+
+    async def _one(aid: int) -> bool:
+        async with sem:
+            try:
+                async with get_session() as session:
+                    a = (
+                        await session.execute(
+                            select(Attempt)
+                            .where(Attempt.id == aid)
+                            .options(
+                                selectinload(Attempt.essay),
+                                selectinload(Attempt.test),
+                                selectinload(Attempt.learner),
+                            )
                         )
-                    )
-                ).scalar_one_or_none()
-                if a is None or a.essay is None or a.essay.scored_at is not None:
-                    continue
-                text = a.essay.text
-                g = await grade_essay(text, a.test.essay_topic or "")
-                a.essay.word_count = len([w for w in text.split() if w.strip()])
-                a.essay.criteria_scores = g.criteria_scores
-                a.essay.total_score_24 = g.total_score_24
-                a.essay.converted_score_75 = g.converted_score_75
-                a.essay.auto_reject_reason = g.auto_reject_reason
-                a.essay.ai_feedback = g.feedback
-                a.essay.band_errors = g.band_errors
-                a.essay.warnings = g.warnings
-                a.essay.scored_at = dt.datetime.utcnow()
-                a.essay_score_75 = g.converted_score_75
-                tg_id = a.learner.telegram_id if a.learner else None
-                await session.commit()
-            ok += 1
-            if tg_id is not None:
-                try:
-                    await _send_telegram_message(tg_id, "📝 Esse tekshiruvi yakunlandi. Batafsil tahlil:")
-                    for m in format_evaluation_messages(g):
-                        await _send_telegram_message(tg_id, m, parse_mode="HTML")
-                except Exception:
-                    logger.exception("REGRADE: talabgorga yuborishda xato (attempt_id=%s)", aid)
-        except Exception:
-            fail += 1
-            logger.exception("REGRADE: attempt_id=%s baholanmadi", aid)
-        await asyncio.sleep(2)
+                    ).scalar_one_or_none()
+                    if a is None or a.essay is None or a.essay.scored_at is not None:
+                        return True
+                    text = a.essay.text
+                    g = await grade_essay(text, a.test.essay_topic or "")
+                    a.essay.word_count = len([w for w in text.split() if w.strip()])
+                    a.essay.criteria_scores = g.criteria_scores
+                    a.essay.total_score_24 = g.total_score_24
+                    a.essay.converted_score_75 = g.converted_score_75
+                    a.essay.auto_reject_reason = g.auto_reject_reason
+                    a.essay.ai_feedback = g.feedback
+                    a.essay.band_errors = g.band_errors
+                    a.essay.warnings = g.warnings
+                    a.essay.scored_at = dt.datetime.utcnow()
+                    a.essay_score_75 = g.converted_score_75
+                    tg_id = a.learner.telegram_id if a.learner else None
+                    await session.commit()
+                if tg_id is not None:
+                    try:
+                        await _send_retry(tg_id, "📝 Esse tekshiruvi yakunlandi. Batafsil tahlil:")
+                        for m in format_evaluation_messages(g):
+                            await _send_retry(tg_id, m, parse_mode="HTML")
+                    except Exception:
+                        logger.exception("REGRADE: talabgorga yuborishda xato (attempt_id=%s)", aid)
+                return True
+            except Exception:
+                logger.exception("REGRADE: attempt_id=%s baholanmadi", aid)
+                return False
+
+    results = await asyncio.gather(*[_one(i) for i in ids])
+    ok = sum(1 for r in results if r)
+    fail = len(results) - ok
     logger.info("REGRADE: tugadi — muvaffaqiyatli %s, xato %s", ok, fail)
     for admin_id in settings.admin_id_list:
         try:
