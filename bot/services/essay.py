@@ -308,6 +308,10 @@ def _build_result(data: dict) -> EssayGradeResult:
 
     total_24 = round(sum(clean_scores.values()), 2)
     warnings = [str(w).strip() for w in (data.get("ogohlantirishlar") or []) if str(w).strip()]
+    for key, prefix in (("kuchli", "Kuchli: "), ("kuchsiz", "Kuchsiz: ")):
+        for item in (data.get(key) or [])[:4]:
+            if str(item).strip():
+                warnings.append(prefix + str(item).strip())
 
     return EssayGradeResult(
         criteria_scores=clean_scores,
@@ -371,7 +375,15 @@ async def grade_with_claude(text: str, topic: str, word_count: int) -> EssayGrad
 ESSE MATNI ({word_count} so'z):
 {text}
 
-Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz)."""
+Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz).
+
+QISQA FORMAT (shu yo'riqnoma yuqoridagi uzun javob formatidan USTUN): esseni mezon bo'yicha avvalgidek
+sinchiklab tekshir va 12 bandning har biriga ball qo'y, lekin javobda FAQAT quyidagilar bo'lsin:
+{{"bands": [{{"number": 1, "ball": 2, "xatolar": []}}, ... 12 ta band],
+ "kuchli": ["2-3 ta juda qisqa gap, har biri 12 so'zdan oshmasin"],
+ "kuchsiz": ["2-3 ta juda qisqa gap, ball kesilgan asosiy sabablar, har biri 12 so'zdan oshmasin"],
+ "umumiy_izoh": "1-2 qisqa jumla"}}
+"xatolar" massivlarini BO'SH qoldir, "ogohlantirishlar" yozma. Iqtibos va uzun tushuntirish keltirma."""
     payload = {
         "model": model,
         "max_tokens": 32000,
@@ -495,6 +507,19 @@ def format_evaluation_messages(result: EssayGradeResult) -> list[str]:
     bunday holda batafsil tahlil yo'q."""
     if not result.criteria_scores:
         return []
+
+    strong = [w[len("Kuchli: "):] for w in (result.warnings or []) if w.startswith("Kuchli: ")]
+    weak = [w[len("Kuchsiz: "):] for w in (result.warnings or []) if w.startswith("Kuchsiz: ")]
+    if strong or weak:
+        # Yangi qisqa format: ball + kuchli/kuchsiz tomonlar + qisqa izoh
+        txt = f"📝 <b>Esse natijasi:</b> {result.total_score_24}/24 ({result.converted_score_75} ball)"
+        if strong:
+            txt += "\n\n✅ <b>Kuchli tomonlari:</b>\n" + "\n".join("• " + _escape_html(x) for x in strong)
+        if weak:
+            txt += "\n\n⚠️ <b>Kuchsiz tomonlari:</b>\n" + "\n".join("• " + _escape_html(x) for x in weak)
+        if result.feedback:
+            txt += f"\n\n💬 {_escape_html(result.feedback)}"
+        return [txt]
 
     blocks: list[str] = []
     scores = result.criteria_scores
