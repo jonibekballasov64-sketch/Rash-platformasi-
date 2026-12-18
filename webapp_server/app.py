@@ -950,6 +950,7 @@ async def _regrade_unscored_essays() -> None:
                 .join(EssayResponse, EssayResponse.attempt_id == Attempt.id)
                 .where(
                     Test.test_type == TestType.WITH_ESSAY,
+                    Test.code == "D9K2LM",
                     Attempt.status != AttemptStatus.IN_PROGRESS,
                     EssayResponse.scored_at.is_(None),
                     func.length(func.trim(EssayResponse.text)) > 0,

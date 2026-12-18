@@ -374,14 +374,10 @@ ESSE MATNI ({word_count} so'z):
 Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz)."""
     payload = {
         "model": model,
-        "max_tokens": 8000,
+        "max_tokens": 32000,
         # Katta tizim ko'rsatmasi har so'rovda bir xil — keshlab, narx va tezlikni kamaytiramiz
         "system": [{"type": "text", "text": SYSTEM_INSTRUCTIONS, "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": user}],
-        # Javobni majburiy "asbob" (tool) orqali olamiz — Claude JSON'ni qo'lda yozmaydi,
-        # shuning uchun "JSON topilmadi" / noto'g'ri qo'shtirnoq xatolari bo'lmaydi.
-        "tools": [_GRADE_TOOL],
-        "tool_choice": {"type": "tool", "name": "baholash"},
     }
     headers = {
         "x-api-key": settings.anthropic_api_key,
@@ -391,7 +387,7 @@ Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz)."""
     last_err: Exception | None = None
     for attempt in range(1, 5):
         try:
-            async with httpx.AsyncClient(timeout=180) as client:
+            async with httpx.AsyncClient(timeout=420) as client:
                 resp = await client.post(ANTHROPIC_URL, json=payload, headers=headers)
             if resp.status_code == 429 or resp.status_code >= 500:
                 raise httpx.HTTPStatusError(f"Claude {resp.status_code}", request=resp.request, response=resp)
