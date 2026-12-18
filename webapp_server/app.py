@@ -934,6 +934,97 @@ async def check_pause_status(attempt_id: int) -> dict[str, Any]:
 
 
 # Admin paneli API (webapp_server/admin.py) — _verify_init_data yuqorida aniqlangandan keyin ulanadi
+
+async def _regrade_unscored_essays() -> None:
+    """Esse AI xato bergani uchun baholanmay qolgan esselarni (matn bor, scored_at yo'q)
+    yangidan baholaydi. Idempotent: faqat baholanmaganlarni oladi, shuning uchun
+    qayta ishga tushsa ham ikki marta baholamaydi."""
+    import asyncio
+
+    await asyncio.sleep(20)  # server to'liq ko'tarilsin
+    try:
+        async with get_session() as session:
+            res = await session.execute(
+                select(Attempt.id)
+                .join(Test, Test.id == Attempt.test_id)
+                .join(EssayResponse, EssayResponse.attempt_id == Attempt.id)
+                .where(
+                    Test.test_type == TestType.WITH_ESSAY,
+                    Attempt.status != AttemptStatus.IN_PROGRESS,
+                    EssayResponse.scored_at.is_(None),
+                    func.length(func.trim(EssayResponse.text)) > 0,
+                )
+                .order_by(Attempt.id)
+            )
+            ids = [r[0] for r in res.all()]
+    except Exception:
+        logger.exception("REGRADE: ro'yxatni olishda xato")
+        return
+    if not ids:
+        return
+    logger.info("REGRADE: %s ta baholanmagan esse topildi", len(ids))
+    ok = fail = 0
+    for aid in ids:
+        try:
+            async with get_session() as session:
+                a = (
+                    await session.execute(
+                        select(Attempt)
+                        .where(Attempt.id == aid)
+                        .options(
+                            selectinload(Attempt.essay),
+                            selectinload(Attempt.test),
+                            selectinload(Attempt.learner),
+                        )
+                    )
+                ).scalar_one_or_none()
+                if a is None or a.essay is None or a.essay.scored_at is not None:
+                    continue
+                text = a.essay.text
+                g = await grade_essay(text, a.test.essay_topic or "")
+                a.essay.word_count = len([w for w in text.split() if w.strip()])
+                a.essay.criteria_scores = g.criteria_scores
+                a.essay.total_score_24 = g.total_score_24
+                a.essay.converted_score_75 = g.converted_score_75
+                a.essay.auto_reject_reason = g.auto_reject_reason
+                a.essay.ai_feedback = g.feedback
+                a.essay.band_errors = g.band_errors
+                a.essay.warnings = g.warnings
+                a.essay.scored_at = dt.datetime.utcnow()
+                a.essay_score_75 = g.converted_score_75
+                tg_id = a.learner.telegram_id if a.learner else None
+                await session.commit()
+            ok += 1
+            if tg_id is not None:
+                try:
+                    await _send_telegram_message(tg_id, "📝 Esse tekshiruvi yakunlandi. Batafsil tahlil:")
+                    for m in format_evaluation_messages(g):
+                        await _send_telegram_message(tg_id, m, parse_mode="HTML")
+                except Exception:
+                    logger.exception("REGRADE: talabgorga yuborishda xato (attempt_id=%s)", aid)
+        except Exception:
+            fail += 1
+            logger.exception("REGRADE: attempt_id=%s baholanmadi", aid)
+        await asyncio.sleep(2)
+    logger.info("REGRADE: tugadi — muvaffaqiyatli %s, xato %s", ok, fail)
+    for admin_id in settings.admin_id_list:
+        try:
+            await _send_telegram_message(
+                admin_id,
+                f"✅ Esselar qayta tekshirildi: {ok} ta baholandi"
+                + (f", {fail} tasi xato berdi (qayta ishga tushganda yana uriniladi)" if fail else "")
+                + ".\nEndi «🔄 Natijalarni yangilash va yuborish» tugmasini bosing.",
+            )
+        except Exception:
+            pass
+
+
+@app.on_event("startup")
+async def _start_regrade() -> None:
+    import asyncio
+
+    asyncio.create_task(_regrade_unscored_essays())
+
 from webapp_server.admin import router as _admin_router  # noqa: E402
 
 app.include_router(_admin_router)
