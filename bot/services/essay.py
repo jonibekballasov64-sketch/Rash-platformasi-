@@ -395,6 +395,15 @@ Javobni faqat JSON ob'ekt sifatida qaytar (boshqa matnsiz)."""
                 resp = await client.post(ANTHROPIC_URL, json=payload, headers=headers)
             if resp.status_code == 429 or resp.status_code >= 500:
                 raise httpx.HTTPStatusError(f"Claude {resp.status_code}", request=resp.request, response=resp)
+            if resp.status_code == 400 and "tools" in payload:
+                # Tool rejimi qabul qilinmadi — sababini loglab, oddiy matn rejimiga qaytamiz
+                logger.warning("Claude 400 (tool rejimi): %s", resp.text[:600])
+                payload.pop("tools", None)
+                payload.pop("tool_choice", None)
+                last_err = ValueError("Claude tool rejimini rad etdi")
+                continue
+            if resp.status_code >= 400:
+                logger.warning("Claude %s: %s", resp.status_code, resp.text[:600])
             resp.raise_for_status()
             raw = resp.json()
             content = "".join(c.get("text", "") for c in raw.get("content", []) if c.get("type") == "text")
