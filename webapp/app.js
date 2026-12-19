@@ -338,10 +338,10 @@ function renderEssayScreen() {
 // qo'lda kiritishi mumkin.
 function renderManualScoreScreen() {
   els.area.innerHTML = `
-    <div class="question-text">45. Qo'shimcha (insho) bali</div>
-    <p style="color:#666;font-size:14px;">Agar sizda alohida tekshirilgan qo'shimcha/insho bali bo'lsa, shu yerga kiriting (0-75). Bo'lmasa yoki bilmasangiz, bo'sh qoldiring — ustoz keyinroq o'zi kiritadi.</p>
-    <input class="short-answer-input" id="manual-score-input" type="number" min="0" max="75" step="0.5"
-      placeholder="Masalan: 62" value="${state.manualScore}" />
+    <div class="question-text">45. Esse bali</div>
+    <p style="color:#c0392b;font-size:14px;font-weight:600;">⚠️ Muhim: esse balini 9 dan 75 gacha oraliqda kiriting. Esse balini kiritmasangiz, umumiy natijangiz juda past chiqadi!</p>
+    <input class="short-answer-input" id="manual-score-input" type="number" min="9" max="75" step="0.5"
+      placeholder="Masalan: 62 (9–75)" value="${state.manualScore}" />
   `;
   const input = document.getElementById("manual-score-input");
   input.addEventListener("input", () => {
@@ -494,9 +494,21 @@ async function requestFinish() {
     ? `Quyidagi savollarga javob belgilamagansiz: ${missing.join(", ")}.\n\nHaqiqatdan yakunlaysizmi?`
     : "Haqiqatdan yakunlaysizmi?";
   const noEssay = state.data.test_type === "with_essay" && !String(state.essayText || "").trim();
-  const full = noEssay
+  let full = noEssay
     ? "⚠️ Esse yozilmagan! Esse yozmasangiz, natijangiz past chiqadi.\n\n" + msg
     : msg;
+  if (state.data.test_type === "only_44") {
+    const raw = String(state.manualScore ?? "").trim();
+    if (raw !== "") {
+      const v = Number(raw);
+      if (Number.isNaN(v) || v < 9 || v > 75) {
+        alert("Esse bali 9 dan 75 gacha oraliqda bo'lishi kerak. Iltimos, to'g'ri ball kiriting.");
+        return;
+      }
+    } else {
+      full = "⚠️ Esse bali kiritilmadi! Esse balini (9–75) kiritmasangiz, natijangiz juda past chiqadi.\n\n" + msg;
+    }
+  }
   const ok = await showConfirm(full);
   if (ok) finishTest(false);
 }
