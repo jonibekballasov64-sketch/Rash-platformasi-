@@ -60,6 +60,16 @@ async def _import_one(spec: dict, admin_telegram_id: int) -> None:
                 existing.duration_minutes = spec["duration_minutes"]
                 await session.commit()
                 logger.info("AUTO-IMPORT: %s davomiyligi %s -> %s", code, old_dur, spec["duration_minutes"])
+            # Bir martalik savol tuzatishlari: bazadagi matn hali eskicha bo'lsa yangilanadi.
+            for fx in spec.get("question_fixes", []):
+                row = (await session.execute(
+                    select(Question).where(Question.test_id == existing.id, Question.order_no == fx["order_no"])
+                )).scalar_one_or_none()
+                if row is not None and row.text == fx["from_text"]:
+                    for key, val in fx["fix"].items():
+                        setattr(row, key, val)
+                    await session.commit()
+                    logger.info("AUTO-IMPORT: %s %s-savol yangilandi", code, fx["order_no"])
             # Test bor — tahrirlar endi admin paneldan (/admin) qilinadi, shuning
             # uchun JSON bilan qayta yozilmaydi.
             logger.info("AUTO-IMPORT: %s allaqachon bor, o'tkazib yuborildi", code)

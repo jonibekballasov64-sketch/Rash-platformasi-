@@ -82,15 +82,15 @@
   {
    "order_no": 6,
    "question_type": "single_choice",
-   "text": "**Qaysi gapda so‘z qo‘llash bilan bog‘liq uslubiy xatolik mavjud?**",
+   "text": "**So‘z qo‘llashga doir uslubiy xatolik kuzatilmagan gapni toping.**",
    "options": {
-    "A": "Shifokorlar kasallik tarqalmasligining oldini olish choralarini ko‘rishdi.",
-    "B": "Bobom yoshligidagi xotiralarini nabiralariga so‘zlab berdi.",
-    "C": "Tadbirda yosh ijodkorlarning ilk to‘plamlari taqdim etildi.",
-    "D": "Mehmonlar nafaqat shaharni, balki uning atrofidagi qishloqlarni ham aylanishdi."
+    "A": "Mehmonxona fasadi ta’mirlanib, hovlisiga turli gul-chechaklar ekildi.",
+    "B": "Me’mor binoning ichki interyerini milliy naqshlar bilan bezatdi.",
+    "C": "Bog‘bon yosh navnihollarni erta tushgan sovuqdan asrab qoldi.",
+    "D": "Kechagi yig‘ilishga taxminan yuzga yaqin kishi tashrif buyurdi."
    },
    "correct_option": "A",
-   "explanation": "A) xatoli gap. Chunki oldi olinadigan narsa – kasallikning tarqalishi; «tarqalmasligining oldini olish» teskari ma’no beradi. To‘g‘risi «tarqalishining oldini olish».\nB) xatosiz gap. Tuzoq: pleonazm izlanadi, lekin «xotiralarini» yonida takror so‘z yo‘q.\nC) xatosiz gap. Tuzoq: «ilk to‘plam» ortiqchadek ko‘rinadi, lekin «to‘plam» so‘zida «birinchi» ma’nosi yo‘q.\nD) xatosiz gap. Tuzoq: «nafaqat… balki» tartibi tekshiriladi; ikkalasi ham bir xil bo‘lak oldida turibdi (shaharni – qishloqlarni).",
+   "explanation": "A) xatosiz gap. Tuzoq: ikki joyi pleonazmga o‘xshaydi. «Gul-chechaklar» ma’nodosh so‘zlardan tuzilgan, lekin bu juft so‘z, pleonazm emas. «Fasad» oldida «tashqi» so‘zi yo‘q, shuning uchun takror yuzaga kelmagan. Yechish usuli: har gapda bitta ma’noni ikki marta aytgan so‘zni izlang.\nB) xatoli gap. Pleonazm turi: o‘zlashma so‘z va uning ma’nosi. «Interyer»ning o‘zi «binoning ichki ko‘rinishi» degani, «ichki» so‘zi ortiqcha. To‘g‘risi «binoning interyerini».\nC) xatoli gap. Pleonazm turi: kitobiy (eski) so‘z va uning ma’nosi. «Navnihol» – yosh nihol; «nav» qismining o‘zi «yangi, yosh» ma’nosini beradi, «yosh» so‘zi ortiqcha. To‘g‘risi «navnihollarni» yoki «yosh nihollarni».\nD) xatoli gap. Pleonazm turi: ma’nodosh birliklarning yonma-yon kelishi. «Taxminan» va «-ga yaqin» ikkalasi ham chamani bildiradi, bittasi ortiqcha. To‘g‘risi «taxminan yuz kishi» yoki «yuzga yaqin kishi».",
    "passage_type": null
   },
   {
@@ -638,6 +638,23 @@
    ],
    "part_b_explanation": "Nodon zohid eldan tama’ qiladi, xalqni makr bilan yo‘ldan ozdirib, har tomonga tama’ otini suradi (yakron – ot). Tuzoq: makr yoki nodonlik deb yozish – ular ham tilga olingan, lekin she’rning radifi va asosiy nishoni – tama’; makr esa shu tama’ga erishish vositasi.",
    "passage_type": null
+  }
+ ],
+ "question_fixes": [
+  {
+   "order_no": 6,
+   "from_text": "**Qaysi gapda so‘z qo‘llash bilan bog‘liq uslubiy xatolik mavjud?**",
+   "fix": {
+    "text": "**So‘z qo‘llashga doir uslubiy xatolik kuzatilmagan gapni toping.**",
+    "options": {
+     "A": "Mehmonxona fasadi ta’mirlanib, hovlisiga turli gul-chechaklar ekildi.",
+     "B": "Me’mor binoning ichki interyerini milliy naqshlar bilan bezatdi.",
+     "C": "Bog‘bon yosh navnihollarni erta tushgan sovuqdan asrab qoldi.",
+     "D": "Kechagi yig‘ilishga taxminan yuzga yaqin kishi tashrif buyurdi."
+    },
+    "correct_option": "A",
+    "explanation": "A) xatosiz gap. Tuzoq: ikki joyi pleonazmga o‘xshaydi. «Gul-chechaklar» ma’nodosh so‘zlardan tuzilgan, lekin bu juft so‘z, pleonazm emas. «Fasad» oldida «tashqi» so‘zi yo‘q, shuning uchun takror yuzaga kelmagan. Yechish usuli: har gapda bitta ma’noni ikki marta aytgan so‘zni izlang.\nB) xatoli gap. Pleonazm turi: o‘zlashma so‘z va uning ma’nosi. «Interyer»ning o‘zi «binoning ichki ko‘rinishi» degani, «ichki» so‘zi ortiqcha. To‘g‘risi «binoning interyerini».\nC) xatoli gap. Pleonazm turi: kitobiy (eski) so‘z va uning ma’nosi. «Navnihol» – yosh nihol; «nav» qismining o‘zi «yangi, yosh» ma’nosini beradi, «yosh» so‘zi ortiqcha. To‘g‘risi «navnihollarni» yoki «yosh nihollarni».\nD) xatoli gap. Pleonazm turi: ma’nodosh birliklarning yonma-yon kelishi. «Taxminan» va «-ga yaqin» ikkalasi ham chamani bildiradi, bittasi ortiqcha. To‘g‘risi «taxminan yuz kishi» yoki «yuzga yaqin kishi»."
+   }
   }
  ]
 }
