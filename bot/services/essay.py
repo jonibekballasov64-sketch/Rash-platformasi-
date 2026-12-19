@@ -386,7 +386,7 @@ sinchiklab tekshir va 12 bandning har biriga ball qo'y, lekin javobda FAQAT quyi
 "xatolar" massivlarini BO'SH qoldir, "ogohlantirishlar" yozma. Iqtibos va uzun tushuntirish keltirma."""
     payload = {
         "model": model,
-        "max_tokens": 32000,
+        "max_tokens": 16000,
         # Katta tizim ko'rsatmasi har so'rovda bir xil — keshlab, narx va tezlikni kamaytiramiz
         "system": [{"type": "text", "text": SYSTEM_INSTRUCTIONS, "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": user}],
@@ -397,7 +397,7 @@ sinchiklab tekshir va 12 bandning har biriga ball qo'y, lekin javobda FAQAT quyi
         "content-type": "application/json",
     }
     last_err: Exception | None = None
-    for attempt in range(1, 5):
+    for attempt in range(1, 3):
         try:
             async with httpx.AsyncClient(timeout=420) as client:
                 resp = await client.post(ANTHROPIC_URL, json=payload, headers=headers)
@@ -440,7 +440,7 @@ sinchiklab tekshir va 12 bandning har biriga ball qo'y, lekin javobda FAQAT quyi
             if e.response.status_code != 429 and e.response.status_code < 500:
                 raise
             last_err = e
-        if attempt < 4:
+        if attempt < 2:
             await asyncio.sleep(attempt * 4)
     raise last_err or RuntimeError("Claude javob bermadi")
 
