@@ -110,7 +110,7 @@
   {
    "order_no": 8,
    "question_type": "single_choice",
-   "text": "**Ushbu gapdagi fe’llar haqida berilgan hukmlarning nechtasi to‘g‘ri?**\n__Yomg‘ir tinishini kutib o‘tirmay, yo‘lovchilar soyabonlarini ochib, yo‘lga tushishdi.__\n1) Ravishdosh shaklidagi fe’llar uchta.\n2) Harakat nomi tushum kelishigida qo‘llangan.\n3) Ko‘makchi fe’l qatnashgan.\n4) Bo‘lishsiz shakldagi fe’l qatnashgan.\n5) Sifatdosh qatnashgan.",
+   "text": "**Ushbu gapdagi fe’llar haqida berilgan hukmlarning nechtasi to‘g‘ri?**\n__Yomg‘ir tinishini kutib o‘tirmay, yo‘lovchilar soyabonlarini ochib, yo‘lga tushishdi.__\n1) Ravishdosh shaklidagi fe’llar ikkita.\n2) Harakat nomi tushum kelishigida qo‘llangan.\n3) Ko‘makchi fe’l qatnashgan.\n4) Bo‘lishsiz shakldagi fe’l qatnashgan.\n5) Sifatdosh qatnashgan.",
    "options": {
     "A": "ikkitasi",
     "B": "uchtasi",
@@ -118,7 +118,7 @@
     "D": "beshtasi"
    },
    "correct_option": "C",
-   "explanation": "1-hukm – to‘g‘ri. Ravishdosh shaklidagi fe’llar uchta: kutib, o‘tirmay va ochib. Tuzoq: «kutib o‘tirmay»ni ko‘makchi fe’lli bitta so‘z qo‘shilmasi deb, ikkita deyish.\n2-hukm – to‘g‘ri. tin-ish-i-ni: harakat nomi tushum kelishigida.\n3-hukm – to‘g‘ri. kutib o‘tirmay: «o‘tir» ko‘makchi fe’l.\n4-hukm – to‘g‘ri. o‘tir-may: -may bo‘lishsiz ravishdosh shakli.\n5-hukm – xato. Gapda sifatdosh yo‘q. Demak, to‘rtta hukm to‘g‘ri (1, 2, 3, 4).",
+   "explanation": "1-hukm – to‘g‘ri. Ravishdoshlar ikkita: «kutib o‘tirmay» va «ochib». Tuzoq: «kutib»ni alohida sanab, uchta deyish; «kutib o‘tirmay» – ko‘makchi fe’lli so‘z qo‘shilmasi, bitta fe’l.\n2-hukm – to‘g‘ri. tin-ish-i-ni: harakat nomi tushum kelishigida.\n3-hukm – to‘g‘ri. kutib o‘tirmay: «o‘tir» ko‘makchi fe’l.\n4-hukm – to‘g‘ri. o‘tir-may: -may bo‘lishsiz ravishdosh shakli.\n5-hukm – xato. Gapda sifatdosh yo‘q. Demak, to‘rtta hukm to‘g‘ri (1, 2, 3, 4).",
    "passage_type": null
   },
   {
@@ -654,6 +654,14 @@
     },
     "correct_option": "A",
     "explanation": "A) xatosiz gap. Tuzoq: ikki joyi pleonazmga o‘xshaydi. «Gul-chechaklar» ma’nodosh so‘zlardan tuzilgan, lekin bu juft so‘z, pleonazm emas. «Fasad» oldida «tashqi» so‘zi yo‘q, shuning uchun takror yuzaga kelmagan. Yechish usuli: har gapda bitta ma’noni ikki marta aytgan so‘zni izlang.\nB) xatoli gap. Pleonazm turi: o‘zlashma so‘z va uning ma’nosi. «Interyer»ning o‘zi «binoning ichki ko‘rinishi» degani, «ichki» so‘zi ortiqcha. To‘g‘risi «binoning interyerini».\nC) xatoli gap. Pleonazm turi: kitobiy (eski) so‘z va uning ma’nosi. «Navnihol» – yosh nihol; «nav» qismining o‘zi «yangi, yosh» ma’nosini beradi, «yosh» so‘zi ortiqcha. To‘g‘risi «navnihollarni» yoki «yosh nihollarni».\nD) xatoli gap. Pleonazm turi: ma’nodosh birliklarning yonma-yon kelishi. «Taxminan» va «-ga yaqin» ikkalasi ham chamani bildiradi, bittasi ortiqcha. To‘g‘risi «taxminan yuz kishi» yoki «yuzga yaqin kishi»."
+   }
+  },
+  {
+   "order_no": 8,
+   "from_text": "**Ushbu gapdagi fe’llar haqida berilgan hukmlarning nechtasi to‘g‘ri?**\n__Yomg‘ir tinishini kutib o‘tirmay, yo‘lovchilar soyabonlarini ochib, yo‘lga tushishdi.__\n1) Ravishdosh shaklidagi fe’llar uchta.\n2) Harakat nomi tushum kelishigida qo‘llangan.\n3) Ko‘makchi fe’l qatnashgan.\n4) Bo‘lishsiz shakldagi fe’l qatnashgan.\n5) Sifatdosh qatnashgan.",
+   "fix": {
+    "text": "**Ushbu gapdagi fe’llar haqida berilgan hukmlarning nechtasi to‘g‘ri?**\n__Yomg‘ir tinishini kutib o‘tirmay, yo‘lovchilar soyabonlarini ochib, yo‘lga tushishdi.__\n1) Ravishdosh shaklidagi fe’llar ikkita.\n2) Harakat nomi tushum kelishigida qo‘llangan.\n3) Ko‘makchi fe’l qatnashgan.\n4) Bo‘lishsiz shakldagi fe’l qatnashgan.\n5) Sifatdosh qatnashgan.",
+    "explanation": "1-hukm – to‘g‘ri. Ravishdoshlar ikkita: «kutib o‘tirmay» va «ochib». Tuzoq: «kutib»ni alohida sanab, uchta deyish; «kutib o‘tirmay» – ko‘makchi fe’lli so‘z qo‘shilmasi, bitta fe’l.\n2-hukm – to‘g‘ri. tin-ish-i-ni: harakat nomi tushum kelishigida.\n3-hukm – to‘g‘ri. kutib o‘tirmay: «o‘tir» ko‘makchi fe’l.\n4-hukm – to‘g‘ri. o‘tir-may: -may bo‘lishsiz ravishdosh shakli.\n5-hukm – xato. Gapda sifatdosh yo‘q. Demak, to‘rtta hukm to‘g‘ri (1, 2, 3, 4)."
    }
   }
  ]
