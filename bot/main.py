@@ -17,6 +17,7 @@ from bot.handlers.admin.essay_files import router as admin_essay_files_router
 from bot.handlers.admin.edit_test import router as admin_edit_test_router
 from bot.handlers.admin.my_tests import router as admin_my_tests_router
 from bot.handlers.student.start import router as student_start_router
+from bot.services.score_import import import_pending_scores
 from bot.services.seed_test import seed_all
 from bot.services.test_import import import_pending_tests
 
@@ -27,6 +28,7 @@ logger = logging.getLogger(__name__)
 async def main() -> None:
     await init_db()
     await import_pending_tests()
+    await import_pending_scores()
 
     bot = Bot(token=settings.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp = Dispatcher(storage=MemoryStorage())
