@@ -140,6 +140,10 @@ async def _build_test_detail(test_id: int) -> tuple[str, InlineKeyboardMarkup]:
     keyboard_rows.append(
         [InlineKeyboardButton(text="📄 Joriy natijani olish (fayl)", callback_data=f"export:{test_id}")]
     )
+    if test.test_type == TestType.WITH_ESSAY:
+        keyboard_rows.append(
+            [InlineKeyboardButton(text="📝 Esselarni jamlash (30 tadan fayl)", callback_data=f"esstest:{test_id}")]
+        )
     keyboard = InlineKeyboardMarkup(inline_keyboard=keyboard_rows)
     return "\n".join(lines), keyboard
 

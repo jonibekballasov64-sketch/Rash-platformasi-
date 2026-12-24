@@ -113,7 +113,8 @@ async def recompute_test_results(
             attempt.final_score = final
             attempt.final_grade = grade
 
-        if mark_published:
+        # Esse bali hali yo'q bo'lsa qulflamaymiz: ball kiritilgach e'lon qilinadi.
+        if mark_published and essay_score is not None:
             attempt.published_at = dt.datetime.utcnow()
 
         updated.append(attempt)
