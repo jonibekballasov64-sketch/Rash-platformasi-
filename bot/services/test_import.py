@@ -60,6 +60,12 @@ async def _import_one(spec: dict, admin_telegram_id: int) -> None:
                 existing.duration_minutes = spec["duration_minutes"]
                 await session.commit()
                 logger.info("AUTO-IMPORT: %s davomiyligi %s -> %s", code, old_dur, spec["duration_minutes"])
+            # Bir martalik nom tuzatish: nom hali eskicha bo'lsa yangilanadi.
+            old_title = spec.get("fix_title_from")
+            if old_title and existing.title == old_title:
+                existing.title = spec["title"]
+                await session.commit()
+                logger.info("AUTO-IMPORT: %s nomi yangilandi", code)
             # Bir martalik savol tuzatishlari: bazadagi matn hali eskicha bo'lsa yangilanadi.
             for fx in spec.get("question_fixes", []):
                 row = (await session.execute(

@@ -1,6 +1,6 @@
 {
  "code": "J1V8XN",
- "title": "Imtihon namunasi, 1-variant (Xurshid Jo‘rayev, Zafarjon Xurramov), esse bilan",
+ "title": "Imtihon namunasi, 1-variant (esse bilan)",
  "test_type": "with_essay",
  "duration_minutes": 180,
  "essay_topic": "Jamiyatda qonun-qoidalarni targ‘ib qilish va qonunbuzarliklarning oldini olish masalasi turlicha baholanmoqda. Ayrimlar qonun-qoidalarni targ‘ib qilish va qonunbuzarliklarning oldini olishda fuqarolarning huquqiy ongi, mas’uliyati hamda faol ishtiroki hal qiluvchi ahamiyatga ega, deb hisoblashadi; boshqalar esa qonun ustuvorligini ta’minlash, huquqbuzarliklarning oldini olish va huquqiy targ‘ibotni samarali yo‘lga qo‘yish, avvalo, davlat tashkilotlarining asosiy vazifasi ekanligini ta’kidlashadi.",
@@ -657,5 +657,6 @@
    "part_b_explanation": "Sham, quyosh va qalam jafo ko‘rsa ham, o‘z ishini qiladi: «Xoma vafodin bitidi mojaro». Tuzoq: «jafokashlik» deb yozish, u taqdir; xislat esa vafodorlik.",
    "passage_type": null
   }
- ]
+ ],
+ "fix_title_from": "Imtihon namunasi, 1-variant (Xurshid Jo‘rayev, Zafarjon Xurramov), esse bilan"
 }
