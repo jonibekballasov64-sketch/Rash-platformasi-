@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
 from bot.config import settings
@@ -950,8 +950,11 @@ async def _regrade_unscored_essays() -> None:
                 .join(EssayResponse, EssayResponse.attempt_id == Attempt.id)
                 .where(
                     Test.test_type == TestType.WITH_ESSAY,
-                    Test.code == "D9K2LM",
+                    # 2026-12-24: AI kaliti yaroqsiz bo'lib qolgani uchun shu kundan
+                    # boshlab baholanmay qolgan esselar ham olinadi.
+                    or_(Test.code == "D9K2LM", Attempt.finished_at >= dt.datetime(2026, 12, 24, tzinfo=dt.timezone.utc)),
                     Attempt.status != AttemptStatus.IN_PROGRESS,
+                    Attempt.essay_score_75.is_(None),  # qo'lda ball qo'yilganiga tegilmaydi
                     EssayResponse.scored_at.is_(None),
                     func.length(func.trim(EssayResponse.text)) > 0,
                 )
@@ -1016,11 +1019,33 @@ async def _regrade_unscored_essays() -> None:
                     except Exception:
                         logger.exception("REGRADE: talabgorga yuborishda xato (attempt_id=%s)", aid)
                 return True
+            except httpx.HTTPStatusError as e:
+                logger.exception("REGRADE: attempt_id=%s baholanmadi", aid)
+                if e.response.status_code in (400, 401, 402, 403):
+                    blocked.append(e.response.status_code)
+                return False
             except Exception:
                 logger.exception("REGRADE: attempt_id=%s baholanmadi", aid)
                 return False
 
-    results = await asyncio.gather(*[_one(i) for i in ids])
+    # Avval bitta esse sinovdan o'tkaziladi: kalit yoki balans muammosi bo'lsa,
+    # qolganlariga behuda so'rov yuborilmaydi.
+    blocked: list[int] = []
+    first_ok = await _one(ids[0])
+    if blocked:
+        logger.error("REGRADE: to'xtatildi, Claude %s qaytardi", blocked[0])
+        for admin_id in settings.admin_id_list:
+            try:
+                await _send_telegram_message(
+                    admin_id,
+                    f"⚠️ {len(ids)} ta esse baholanmagan. AI ishlamayapti (xato {blocked[0]}): "
+                    "Railway'da webapp servisidagi ANTHROPIC_API_KEY yoki Anthropic balansini tekshiring. "
+                    "Kalit almashsa, qayta tekshirish o'zi boshlanadi.",
+                )
+            except Exception:
+                pass
+        return
+    results = [first_ok] + list(await asyncio.gather(*[_one(i) for i in ids[1:]]))
     ok = sum(1 for r in results if r)
     fail = len(results) - ok
     logger.info("REGRADE: tugadi — muvaffaqiyatli %s, xato %s", ok, fail)
