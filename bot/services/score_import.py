@@ -28,6 +28,31 @@ async def import_pending_scores() -> None:
             await _apply(path.name, spec)
         except Exception:
             logger.exception("ESSE-BALL: %s qo'llanmadi", path.name)
+    try:
+        await _log_status("J1V8XN")
+    except Exception:
+        logger.exception("ESSE-HOLAT: hisoblanmadi")
+
+
+async def _log_status(code: str) -> None:
+    """E'lon qilishdan oldin: kimda esse bali yo'q, holatlar bo'yicha son."""
+    async with get_session() as session:
+        rows = (
+            await session.execute(
+                select(Attempt).join(Test, Test.id == Attempt.test_id).where(Test.code == code).order_by(Attempt.id)
+            )
+        ).scalars().all()
+    by: dict[str, list] = {}
+    for a in rows:
+        by.setdefault(a.status.value, []).append(a)
+    for st, items in by.items():
+        logger.info(
+            "ESSE-HOLAT: %s %s — jami %s, e'lon qilingan %s, ballsiz %s, past ball %s, rashsiz-hisob %s",
+            code, st, len(items), sum(1 for a in items if a.published_at),
+            [a.id for a in items if a.essay_score_75 is None],
+            [(a.id, a.essay_score_75) for a in items if a.essay_score_75 is not None and a.essay_score_75 < 40],
+            [a.id for a in items if not a.counts_for_rasch],
+        )
 
 
 async def _apply(name: str, spec: dict) -> None:

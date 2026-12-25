@@ -60,7 +60,8 @@ async def recompute_test_results(
         .where(
             Attempt.test_id == test_id,
             Attempt.counts_for_rasch.is_(True),
-            Attempt.status == AttemptStatus.FINISHED,
+            # Vaqti tugab avto-yakunlanganlar ham natija oladi
+            Attempt.status.in_([AttemptStatus.FINISHED, AttemptStatus.EXPIRED]),
         )
         .options(selectinload(Attempt.answers), selectinload(Attempt.essay))
     )

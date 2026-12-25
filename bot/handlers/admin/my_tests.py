@@ -90,7 +90,7 @@ async def _build_test_detail(test_id: int) -> tuple[str, InlineKeyboardMarkup]:
         test_result = await session.execute(select(Test).where(Test.id == test_id))
         test = test_result.scalar_one()
 
-    finished = [a for a in attempts if a.status == AttemptStatus.FINISHED]
+    finished = [a for a in attempts if a.status in (AttemptStatus.FINISHED, AttemptStatus.EXPIRED)]
     in_progress = [a for a in attempts if a.status == AttemptStatus.IN_PROGRESS]
 
     # Ball yakuniy natijaga kirishi uchun essay_score_75 (esse yoki qo'lda
